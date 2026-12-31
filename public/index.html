@@ -6,7 +6,7 @@
 <section class="stats"><div class="stat"><b id="pages">—</b>Indexed URLs</div><div class="stat"><b id="domains">—</b>Domains</div><div class="stat"><b id="queued">—</b>Waiting to crawl</div></section>
 <div class="bar"><h2>Discovered website links</h2><button id="refresh">Refresh list</button></div><section id="links" aria-live="polite"><div class="empty">Loading links…</div></section>
 <div class="pager"><button id="prev" disabled>Previous</button><span id="pageinfo" class="domain">Page 1</span><button id="next" disabled>Next</button></div>
-<footer>SpiderNet · Public web links · robots.txt respected · Crawling scheduled every 15 minutes</footer></main>
+<footer>SpiderNet · Public web links · robots.txt respected · Crawling scheduled every 5 minutes</footer></main>
 <script>
 const $=s=>document.querySelector(s);let offset=0,total=0;const limit=50;
 async function stats(){try{const d=await(await fetch('/api/stats')).json();$('#pages').textContent=Number(d.pages||0).toLocaleString();$('#domains').textContent=Number(d.domains||0).toLocaleString();$('#queued').textContent=Number(d.queued||0).toLocaleString()}catch{}}
