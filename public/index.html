@@ -50,6 +50,16 @@ async function loadArchive(force=false){
  if(!force&&stamp===manifestStamp)return;
  const paths=(manifest.runs||[]).flatMap(run=>run.parts||[]);
  const unique=[...new Set(paths)];
+ if(!unique.length){
+  const legacy=await getJson(BASE+'link/data/full.json');
+  archive=legacy;allRows=Array.isArray(legacy.urls)?legacy.urls:[];filtered=allRows;
+  $('total').textContent=Number(legacy.total_urls||allRows.length).toLocaleString();
+  $('domains').textContent=new Set(allRows.map(x=>x.domain||domainOf(x.url)).filter(Boolean)).size.toLocaleString();
+  $('latest-new').textContent='—';$('queue').textContent='—';
+  $('status').textContent='Legacy master index loaded; the next crawl will migrate it into data/c/links.';
+  $('cycle').textContent='Waiting for the first chunked crawl manifest.';
+  manifestStamp=stamp;render();return;
+ }
  const chunks=await Promise.all(unique.map(async path=>{
   const r=await fetch(BASE+path,{cache:'force-cache'});
   if(!r.ok)throw Error('Could not load '+path+' (HTTP '+r.status+')');
