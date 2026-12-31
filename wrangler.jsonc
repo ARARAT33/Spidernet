@@ -7,7 +7,7 @@
   "d1_databases": [{
     "binding": "DB",
     "database_name": "spidernet-index",
-    "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+    "database_id": "c79d9438-7ad9-4af5-b694-8370252c502d",
     "migrations_dir": "migrations"
   }],
   "triggers": { "crons": ["*/15 * * * *"] },
