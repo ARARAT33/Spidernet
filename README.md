@@ -43,3 +43,27 @@ VALUES ('https://example.org/',50,'manual-seed');
 - Database export: https://spidernet.araratavetisyan777999.workers.dev/api/export
 
 The Pages dashboard uses the Worker API for search, link browsing, crawler activation, and CSV export.
+
+
+## External page-body storage (Backblaze B2)
+
+SpiderNet supports Backblaze B2 through its S3-compatible API. D1 remains the searchable URL/metadata index; full extracted page text is stored as JSON objects in a private B2 bucket. D1 keeps a short text excerpt for full-text search. Existing page bodies can be moved in batches without deleting the D1 rows.
+
+Configure these Worker variables/secrets on the `spidernet` Worker:
+
+- `B2_ENDPOINT` — the exact S3 endpoint shown on the B2 bucket page, e.g. `https://s3.us-west-004.backblazeb2.com`.
+- `B2_REGION` — the bucket region, e.g. `us-west-004`.
+- `B2_BUCKET` — the private bucket name.
+- `B2_KEY_ID` — a bucket-scoped application key ID with read/write access.
+- `B2_APP_KEY` — the matching application key secret.
+- `MIGRATION_TOKEN` — a long random secret used only to authorize the one-time migration endpoint.
+
+Do not use the Backblaze account password or master application key. Create a bucket-scoped key with only the access SpiderNet needs. Never put these values in GitHub source files or the public website.
+
+After configuring the variables, call `POST /api/storage/migrate` with header `Authorization: Bearer <MIGRATION_TOKEN>`. Each request safely moves up to 20 existing pages. Repeat until the response says `complete: true`. New crawls will store full page bodies in B2 automatically. The endpoint `GET /api/storage/status` reports whether B2 is configured and how many pages have been archived.
+
+- `GET /api/page?url=<encoded-url>` retrieves a page and its full body.
+- `GET /api/export/full` downloads the full archive as newline-delimited JSON (JSONL), including queued URLs.
+- `GET /api/export` downloads the metadata CSV.
+
+B2's first 10 GB of storage is free. It is not unlimited: storage above 10 GB is billed, and download/API limits and rate safeguards still apply. See Backblaze's current [pricing](https://www.backblaze.com/cloud-storage/pricing) and [transaction pricing](https://www.backblaze.com/cloud-storage/transaction-pricing). The public website cannot configure the B2 account or create its private credentials; those must be created in the account console first.
