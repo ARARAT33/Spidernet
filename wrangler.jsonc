@@ -10,6 +10,6 @@
     "database_id": "c79d9438-7ad9-4af5-b694-8370252c502d",
     "migrations_dir": "migrations"
   }],
-  "triggers": { "crons": ["*/5 * * * *"] },
-  "vars": { "CRAWL_BATCH_SIZE": "8", "CRAWL_USER_AGENT": "SpiderNetBot/1.0 (+https://github.com/ARARAT33/Spidernet)" }
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": { "CRAWL_BATCH_SIZE": "10", "CRAWL_CONCURRENCY": "10", "CRAWL_USER_AGENT": "SpiderNetBot/1.0 (+https://github.com/ARARAT33/Spidernet)" }
 }
