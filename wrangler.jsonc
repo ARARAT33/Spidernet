@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "spidernet",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-31",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "spidernet-index",
+    "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+    "migrations_dir": "migrations"
+  }],
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "vars": { "CRAWL_BATCH_SIZE": "8", "CRAWL_USER_AGENT": "SpiderNetBot/1.0 (+https://github.com/ARARAT33/Spidernet)" }
+}
