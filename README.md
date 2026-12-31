@@ -67,3 +67,11 @@ After configuring the variables, call `POST /api/storage/migrate` with header `A
 - `GET /api/export` downloads the metadata CSV.
 
 B2's first 10 GB of storage is free. It is not unlimited: storage above 10 GB is billed, and download/API limits and rate safeguards still apply. See Backblaze's current [pricing](https://www.backblaze.com/cloud-storage/pricing) and [transaction pricing](https://www.backblaze.com/cloud-storage/transaction-pricing). The public website cannot configure the B2 account or create its private credentials; those must be created in the account console first.
+
+
+## Permanent URL archive (LinkDB)
+
+- GitHub URL ledger and daily deltas: https://github.com/ARARAT33/Linkdb
+- Internet Archive collection target: https://archive.org/details/aweone
+
+LinkDB stores daily deduplicated URL snapshots and upload manifests. The LinkDB GitHub Actions workflow uploads each day's new URLs as a separate dated item assigned to the `aweone` Internet Archive collection. Configure `IA_ACCESS_KEY` and `IA_SECRET_KEY` as Actions secrets in the LinkDB repository before scheduled uploads can succeed.
