@@ -34,7 +34,7 @@ async fetch(req,env,ctx){if(req.method==='OPTIONS')return new Response(null,{hea
 if(u.pathname==="/api/stats"){const a=await env.DB.prepare("SELECT COUNT(*) pages,COUNT(DISTINCT domain) domains,MAX(last_crawled_at) last_crawl,COALESCE(SUM(LENGTH(url)+LENGTH(COALESCE(title,''))+LENGTH(COALESCE(description,''))+COALESCE(content_bytes,LENGTH(COALESCE(content,'')))),0) size_bytes FROM pages").first(),b=await env.DB.prepare("SELECT COUNT(*) queued,COALESCE(SUM(LENGTH(url)),0) queued_bytes FROM crawl_queue").first(),c=await env.DB.prepare("SELECT enabled,running,last_started_at FROM crawler_control WHERE id=1").first();await ensureCrawlerEvents(env);const rate=await env.DB.prepare("SELECT COUNT(*) n FROM crawler_events WHERE created_at >= datetime('now','-60 seconds')").first();const bytes=Number(a.size_bytes||0)+Number(b.queued_bytes||0);const archived=await env.DB.prepare("SELECT COUNT(*) n FROM pages WHERE object_key IS NOT NULL").first();return json({...a,...b,...c,new_links_last_60s:Number(rate.n||0),links_per_second:Number((Number(rate.n||0)/60).toFixed(2)),total_links:Number(a.pages||0)+Number(b.queued||0),archived_pages:Number(archived.n||0),storage_backend:b2Ready(env)?"Backblaze B2 + D1":"D1 temporary (B2 not configured)",size_bytes:bytes,size_gb:(bytes/1073741824).toFixed(6)+" GB",size_note:"Approximate logical content size; not a provider billing measurement."})}
 if(u.pathname==="/api/live"){
 await ensureCrawlerEvents(env);
-const state=await env.DB.prepare("SELECT enabled,running,last_started_at,mode,manual_until,auto_phase,auto_phase_until FROM crawler_control WHERE id=1").first();
+const state=await env.DB.prepare("SELECT enabled,running,last_started_at,mode,strftime('%Y-%m-%dT%H:%M:%SZ',manual_until) manual_until,auto_phase,strftime('%Y-%m-%dT%H:%M:%SZ',auto_phase_until) auto_phase_until FROM crawler_control WHERE id=1").first();
 const stats=await env.DB.prepare("SELECT (SELECT COUNT(*) FROM pages) indexed,(SELECT COUNT(*) FROM crawl_queue) queued,(SELECT COUNT(*) FROM pages WHERE crawl_status='error') failed,(SELECT COUNT(DISTINCT domain) FROM pages) domains,(SELECT COUNT(*) FROM pages WHERE object_key IS NOT NULL) archived_pages,(SELECT COALESCE(SUM(content_bytes),0) FROM pages) content_bytes,(SELECT COUNT(*) FROM crawler_events WHERE created_at>=datetime('now','-60 seconds')) recent_count").first();
 const recent=await env.DB.prepare("SELECT e.url,e.source_url,e.created_at,CASE WHEN p.url IS NOT NULL THEN 'indexed' WHEN q.url IS NOT NULL THEN 'queued' ELSE 'discovered' END status FROM crawler_events e LEFT JOIN pages p ON p.url=e.url LEFT JOIN crawl_queue q ON q.url=e.url ORDER BY e.id DESC LIMIT 40").all();
 const size=Number(stats.content_bytes||0);
@@ -99,6 +99,6 @@ if(s.auto_phase==="running"){await env.DB.prepare("UPDATE crawler_control SET au
 await env.DB.prepare("UPDATE crawler_control SET auto_phase='running',auto_phase_until=datetime('now','+120 minutes'),enabled=1,mode='auto' WHERE id=1").run();
 ctx.waitUntil(run(env));return;
 }
-if(s.auto_phase==="running"&&Number(s.enabled)===1)ctx.waitUntil(run(env));
+if(s.auto_phase==="running"){await env.DB.prepare("UPDATE crawler_control SET enabled=1 WHERE id=1 AND mode='auto' AND auto_phase='running'").run();ctx.waitUntil(run(env));}
 }
 };
