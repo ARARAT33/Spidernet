@@ -22,7 +22,7 @@ Requires Cloudflare Workers and D1 access plus Node.js/npm.
 5. Apply schema: `npx wrangler d1 migrations apply spidernet-index --remote`
 6. Deploy: `npx wrangler deploy`
 
-The cron schedule runs every 15 minutes and processes a small batch. Cloudflare Cron Triggers execute scheduled handlers, but this does not guarantee uninterrupted 24/7 availability; check current account limits and logs before scaling.
+The D1 database has been created and the migration applied. Its database ID is configured in `wrangler.jsonc`. The cron schedule runs every 15 minutes and processes a small batch. To enable GitHub Actions deployment, add repository Actions secrets named `CLOUDFLARE_API_TOKEN` (with Workers Scripts edit and D1 permissions) and `CLOUDFLARE_ACCOUNT_ID`, then push to `main` or run the workflow manually. Cloudflare Cron Triggers execute scheduled handlers, but this does not guarantee uninterrupted 24/7 availability; check current account limits and logs before scaling.
 
 ## API
 - `GET /api/health`
