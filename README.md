@@ -34,3 +34,12 @@ Add more seeds by inserting URLs into `crawl_queue` with D1 SQL:
 INSERT OR IGNORE INTO crawl_queue(url,priority,discovered_from)
 VALUES ('https://example.org/',50,'manual-seed');
 ```
+
+
+## Public archive
+
+- Cloudflare Pages: https://spidernet-227.pages.dev
+- API and crawler: https://spidernet.araratavetisyan777999.workers.dev
+- Database export: https://spidernet.araratavetisyan777999.workers.dev/api/export
+
+The Pages dashboard uses the Worker API for search, link browsing, crawler activation, and CSV export.
