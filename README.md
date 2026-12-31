@@ -7,7 +7,7 @@ An experimental search engine for publicly accessible web pages using Cloudflare
 - Reads and caches each origin's robots.txt before crawling.
 - Stores page titles, descriptions, language, text, domain and crawl timestamps.
 - Provides full-text search, index statistics and health endpoints.
-- Runs a bounded crawl batch every 5 minutes.
+- Runs a bounded crawl batch every minute (up to 15 URLs per scheduled run by default).
 
 ## Scope and responsible crawling
 No crawler can guarantee indexing every URL on the internet. Private, paywalled, blocked, dynamic, unlinked and frequently changing pages may not be discoverable. SpiderNet does not bypass logins, CAPTCHAs, paywalls, rate limits or access controls. It honors robots.txt and limits page size and links per page. This is an initial prototype, not a production-scale global index. Before scaling, add robust robots parsing, strict per-host delays, DNS/IP egress protection, sitemap ingestion, canonical URL deduplication, retries with backoff, monitoring and abuse handling.
@@ -22,7 +22,7 @@ Requires Cloudflare Workers and D1 access plus Node.js/npm.
 5. Apply schema: `npx wrangler d1 migrations apply spidernet-index --remote`
 6. Deploy: `npx wrangler deploy`
 
-The D1 database has been created and the migration applied. Its database ID is configured in `wrangler.jsonc`. The cron schedule runs every 5 minutes and processes a small batch. To enable GitHub Actions deployment, add repository Actions secrets named `CLOUDFLARE_API_TOKEN` (with Workers Scripts edit and D1 permissions) and `CLOUDFLARE_ACCOUNT_ID`, then push to `main` or run the workflow manually. Cloudflare Cron Triggers execute scheduled handlers, but this does not guarantee uninterrupted 24/7 availability; check current account limits and logs before scaling.
+The D1 database has been created and the migration applied. Its database ID is configured in `wrangler.jsonc`. The Worker Cron Trigger is configured for every minute and processes up to 15 queued URLs per run by default. This is a faster prototype setting, not a million-URLs/day guarantee; the Free plan's CPU/request limits, origin-site politeness, D1 throughput and fetch failures constrain actual throughput. To enable GitHub Actions deployment, add repository Actions secrets named `CLOUDFLARE_API_TOKEN` (with Workers Scripts edit and D1 permissions) and `CLOUDFLARE_ACCOUNT_ID`, then push to `main` or run the workflow manually. Cloudflare Cron Triggers execute scheduled handlers, but this does not guarantee uninterrupted 24/7 availability; check current account limits and logs before scaling.
 
 ## API
 - `GET /api/health`
@@ -42,7 +42,7 @@ VALUES ('https://example.org/',50,'manual-seed');
 - API and crawler: https://spidernet.araratavetisyan777999.workers.dev
 - Database export: https://spidernet.araratavetisyan777999.workers.dev/api/export
 
-The Pages dashboard uses the Worker API for search, link browsing, crawler activation, and CSV export.
+The Worker-served homepage reads the public URL listing from the GitHub LinkDB index and daily JSONL files; crawler statistics and queue counts still come from the Worker API. LinkDB's GitHub Actions job checks for new URLs every 15 minutes and uploads daily deltas to Internet Archive. The archive stores URL records and manifests, not full page bodies.
 
 
 ## External page-body storage (Backblaze B2)
