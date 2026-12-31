@@ -54,7 +54,7 @@ function render(){
   const tr=document.createElement('tr'),a=document.createElement('a'),name=document.createElement('div'),td1=document.createElement('td'),td2=document.createElement('td'),td3=document.createElement('td');
   a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=item.url;
   name.textContent=item.title||'';name.className='muted';td1.append(a);if(name.textContent)td1.append(name);
-  td2.textContent=item.domain||domainOf(item.url);td3.textContent=item.discovered_date_utc||'—';tr.append(td1,td2,td3);body.append(tr);
+  td2.textContent=item.domain||domainOf(item.url);td3.textContent=item.discovered_date_yerevan||item.discovered_date_utc||'—';tr.append(td1,td2,td3);body.append(tr);
  }
  $('range').textContent=filtered.length?((offset+1)+'–'+Math.min(offset+limit,filtered.length)+' of '+filtered.length):'0 results';
  $('page').textContent='Page '+(Math.floor(offset/limit)+1);
