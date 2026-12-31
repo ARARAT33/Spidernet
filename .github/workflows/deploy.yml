@@ -15,6 +15,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Validate Worker source
+        run: node --check src/index.js && node --check src/b2.js
       - name: Deploy Worker
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
         uses: cloudflare/wrangler-action@v3
