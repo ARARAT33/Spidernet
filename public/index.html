@@ -33,7 +33,8 @@
 <h3 style="margin-top:0">Internet Archive · Save Page Now</h3>
 <p class="muted">Pages submitted by Linkdb's controlled Save Page Now queue. A page is marked archived only after a positive capture status; pending or uncertain submissions remain clearly labeled.</p>
 <div class="toolbar"><button id="reload-archive">Refresh archive status</button><a class="linkbtn" href="https://web.archive.org/" target="_blank" rel="noopener">Open Wayback Machine</a><span id="ia-status" class="muted">Loading Save Page Now records…</span></div>
-<div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Page URL</th><th>Status</th><th>Internet Archive</th></tr></thead><tbody id="ia-rows"><tr><td colspan="3">Loading…</td></tr></tbody></table></div>
+<div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Page URL</th><th>Status</th><th>Internet Archive</th><th>Preview</th></tr></thead><tbody id="ia-rows"><tr><td colspan="4">Loading…</td></tr></tbody></table></div>
+<div style="margin-top:12px"><p class="muted">Wayback snapshot preview</p><iframe id="ia-frame" title="Internet Archive snapshot preview" src="about:blank" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:620px;border:1px solid #c4cfdb;border-radius:6px;background:#fff"></iframe></div>
 </section>
 <section class="panel">
 <h3 style="margin-top:0">SpiderNet AI · Bring Your Own Key (BYOK)</h3>
@@ -120,17 +121,17 @@ $('show-json').onclick=()=>{if(!archive)return;$('json-view').textContent=JSON.s
 $('hide-json').onclick=()=>{$('json-view').style.display='none'};
 $('copy-json').onclick=async()=>{if(!archive)return;try{await navigator.clipboard.writeText(JSON.stringify(archive,null,2));$('json-lines').textContent='Copied to clipboard'}catch(e){$('json-lines').textContent='Copy failed: '+e.message}};
 async function loadInternetArchive(){
- const body=$('ia-rows');body.innerHTML='<tr><td colspan="3">Loading Save Page Now records…</td></tr>';
+ const body=$('ia-rows');body.innerHTML='<tr><td colspan="4">Loading Save Page Now records…</td></tr>';
  try{
   const response=await fetch(BASE+'data/save_now/results.jsonl?v='+Date.now(),{cache:'no-store'});
   if(!response.ok)throw Error('HTTP '+response.status);
   const text=await response.text();
   const rows=text.split(/\r?\n/).filter(Boolean).map(line=>JSON.parse(line)).reverse();
   body.replaceChildren();
-  if(!rows.length)body.innerHTML='<tr><td colspan="3">No Save Page Now submissions yet. Run the Linkdb 1-minute test workflow.</td></tr>';
-  for(const item of rows){const tr=document.createElement('tr'),u=document.createElement('td'),st=document.createElement('td'),ar=document.createElement('td'),a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener';a.textContent=item.url;u.append(a);st.textContent=item.status||'unknown';st.className='pill';const link=document.createElement('a');link.href=item.archive_url||item.wayback_url||('https://web.archive.org/web/*/'+item.url);link.target='_blank';link.rel='noopener';link.textContent=item.archive_url?'Open captured snapshot':'Open Wayback history';ar.append(link);tr.append(u,st,ar);body.append(tr)}
+  if(!rows.length)body.innerHTML='<tr><td colspan="4">No Save Page Now submissions yet. Run the Linkdb 1-minute test workflow.</td></tr>';
+  for(const item of rows){const tr=document.createElement('tr'),u=document.createElement('td'),st=document.createElement('td'),ar=document.createElement('td'),pv=document.createElement('td'),a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener';a.textContent=item.url;u.append(a);st.textContent=item.status||'unknown';st.className='pill';const target=item.archive_url||item.wayback_url||('https://web.archive.org/web/*/'+item.url);const link=document.createElement('a');link.href=target;link.target='_blank';link.rel='noopener';link.textContent=item.archive_url?'Open captured snapshot':'Open Wayback history';ar.append(link);const preview=document.createElement('button');preview.textContent='Preview here';preview.onclick=()=>{$('ia-frame').src=target;$('ia-frame').scrollIntoView({behavior:'smooth',block:'start'})};pv.append(preview);tr.append(u,st,ar,pv);body.append(tr)}
   $('ia-status').textContent=rows.length+' Save Page Now record(s) · '+rows.filter(x=>x.status==='archived').length+' confirmed archived';
- }catch(e){body.innerHTML='<tr><td colspan="3">Save Page Now results are not published yet. '+String(e.message||e)+'</td></tr>';$('ia-status').textContent='No result file yet.'}
+ }catch(e){body.innerHTML='<tr><td colspan="4">Save Page Now results are not published yet. '+String(e.message||e)+'</td></tr>';$('ia-status').textContent='No result file yet.'}
 }
 $('reload-archive').onclick=loadInternetArchive;
 function renderDomainMap(){
