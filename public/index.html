@@ -15,6 +15,8 @@
 <div class="stat"><b id="domains">—</b>Domains</div>
 <div class="stat"><b id="latest-new">—</b>New URLs · latest cycle</div>
 <div class="stat"><b id="queue">—</b>Pending queue</div>
+<div class="stat"><b id="last-html">—</b>HTML pages · latest cycle</div>
+<div class="stat"><b id="last-attempted">—</b>Attempts · latest cycle</div>
 </section>
 <section class="panel">
 <div class="toolbar"><input id="search" placeholder="Search URLs, domains or page titles…"><button id="search-btn" class="primary">Search</button><button id="all-btn">All URLs</button><button id="download">Download complete index</button></div>
@@ -75,7 +77,7 @@ async function loadArchive(force=false){
   archive=legacy;allRows=Array.isArray(legacy.urls)?legacy.urls:[];filtered=allRows;
   $('total').textContent=Number(legacy.total_urls||allRows.length).toLocaleString();
   $('domains').textContent=new Set(allRows.map(x=>x.domain||domainOf(x.url)).filter(Boolean)).size.toLocaleString();
-  $('latest-new').textContent='—';$('queue').textContent='—';
+  $('latest-new').textContent='—';$('queue').textContent='—';$('last-html').textContent='—';$('last-attempted').textContent='—';
   $('status').textContent='Legacy master index loaded; the next crawl will migrate it into data/c/links.';
   $('cycle').textContent='Waiting for the first chunked crawl manifest.';
   manifestStamp=stamp;render();return;
@@ -95,7 +97,9 @@ async function loadArchive(force=false){
  $('domains').textContent=new Set(allRows.map(x=>x.domain||domainOf(x.url)).filter(Boolean)).size.toLocaleString();
  const last=(manifest.runs||[]).filter(x=>x.run_id!=='legacy-before-chunking').slice(-1)[0];
  $('latest-new').textContent=last?Number(last.new_urls||0).toLocaleString():'—';
- $('queue').textContent='—';
+ $('queue').textContent=last?Number(last.pending_queue||0).toLocaleString():'—';
+ $('last-html').textContent=last?Number(last.successful_html||0).toLocaleString():'—';
+ $('last-attempted').textContent=last?Number(last.attempted||0).toLocaleString():'—';
  $('status').textContent='Loaded '+unique.length.toLocaleString()+' JSONL parts from data/c/links · '+allRows.length.toLocaleString()+' unique URLs';
  $('cycle').textContent='Manifest updated: '+(stamp||'unknown')+' · Runs: '+(manifest.runs||[]).length+' · Daily complete ZIP: 08:00 UTC / 12:00 Armenia time.';
  render();renderDomainMap();
