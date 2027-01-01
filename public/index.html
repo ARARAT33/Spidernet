@@ -28,6 +28,26 @@
 <div class="pager"><button id="prev" disabled>Previous</button><span id="page">1</span><button id="next" disabled>Next</button></div>
 </section>
 <section class="panel">
+<h3 style="margin-top:0">Internet Archive · Save Page Now</h3>
+<p class="muted">Pages submitted by Linkdb's controlled Save Page Now queue. A page is marked archived only after a positive capture status; pending or uncertain submissions remain clearly labeled.</p>
+<div class="toolbar"><button id="reload-archive">Refresh archive status</button><a class="linkbtn" href="https://web.archive.org/" target="_blank" rel="noopener">Open Wayback Machine</a><span id="ia-status" class="muted">Loading Save Page Now records…</span></div>
+<div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Page URL</th><th>Status</th><th>Internet Archive</th></tr></thead><tbody id="ia-rows"><tr><td colspan="3">Loading…</td></tr></tbody></table></div>
+</section>
+<section class="panel">
+<h3 style="margin-top:0">SpiderNet AI · Bring Your Own Key (BYOK)</h3>
+<p class="muted">Use your own API key with an OpenAI-compatible chat-completions endpoint. Your key stays in this browser and is sent directly to the provider; SpiderNet does not receive or store it. Provider usage charges may apply.</p>
+<div class="toolbar"><input id="ai-endpoint" aria-label="AI endpoint" value="https://api.openai.com/v1/chat/completions" placeholder="API endpoint"><input id="ai-model" aria-label="AI model" value="gpt-4o-mini" placeholder="Model"></div>
+<div class="toolbar" style="margin-top:8px"><input id="ai-key" type="password" autocomplete="off" placeholder="Paste your API key (saved only in this browser)"><button id="ai-save">Save key</button><button id="ai-clear">Clear key</button><span id="ai-key-status" class="muted">No key loaded.</span></div>
+<textarea id="ai-question" rows="3" style="width:100%;margin-top:10px;padding:11px;border:1px solid #aab8c8;border-radius:5px;font:14px Arial" placeholder="Ask about the indexed web, domains, pages, or compare sources…"></textarea>
+<div class="toolbar" style="margin-top:8px"><button id="ai-ask" class="primary">Ask SpiderNet AI</button><span id="ai-state" class="muted">AI runs with your own provider key.</span></div>
+<div id="ai-answer" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px;padding:12px;background:#f3f6fa;border:1px solid #d3dce6;border-radius:6px;min-height:40px">Your answer will appear here.</div>
+</section>
+<section class="panel">
+<h3 style="margin-top:0">Web intelligence · Domain map</h3>
+<p class="muted">Live summary derived from the indexed URL dataset. This is a domain distribution view; page-to-page graph edges will become available once the crawler exports source-to-target link relationships.</p>
+<div id="domain-map" class="muted">Waiting for the index…</div>
+</section>
+<section class="panel">
 <h3 style="margin-top:0">Complete merged URL index</h3>
 <div class="toolbar"><button id="show-json" class="primary">Show formatted JSON</button><button id="hide-json">Hide JSON</button><button id="copy-json">Copy JSON</button><a class="linkbtn" href="https://github.com/ARARAT33/Linkdb/tree/main/data/c/links" target="_blank" rel="noopener">Open crawl files</a><span id="json-lines" class="muted">Viewer closed.</span></div>
 <pre id="json-view" style="display:none"></pre>
@@ -78,7 +98,7 @@ async function loadArchive(force=false){
  $('queue').textContent='—';
  $('status').textContent='Loaded '+unique.length.toLocaleString()+' JSONL parts from data/c/links · '+allRows.length.toLocaleString()+' unique URLs';
  $('cycle').textContent='Manifest updated: '+(stamp||'unknown')+' · Runs: '+(manifest.runs||[]).length+' · Daily complete ZIP: 08:00 UTC / 12:00 Armenia time.';
- render();
+ render();renderDomainMap();
 }
 function domainOf(url){try{return new URL(url).hostname}catch{return ''}}
 function render(){
@@ -95,7 +115,41 @@ $('download').onclick=()=>{if(!archive)return;const blob=new Blob([JSON.stringif
 $('show-json').onclick=()=>{if(!archive)return;$('json-view').textContent=JSON.stringify(archive,null,2);$('json-view').style.display='block';$('json-lines').textContent=$('json-view').textContent.split('\n').length.toLocaleString()+' lines'};
 $('hide-json').onclick=()=>{$('json-view').style.display='none'};
 $('copy-json').onclick=async()=>{if(!archive)return;try{await navigator.clipboard.writeText(JSON.stringify(archive,null,2));$('json-lines').textContent='Copied to clipboard'}catch(e){$('json-lines').textContent='Copy failed: '+e.message}};
+async function loadInternetArchive(){
+ const body=$('ia-rows');body.innerHTML='<tr><td colspan="3">Loading Save Page Now records…</td></tr>';
+ try{
+  const response=await fetch(BASE+'data/save_now/results.jsonl?v='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const text=await response.text();
+  const rows=text.split(/\r?\n/).filter(Boolean).map(line=>JSON.parse(line)).reverse();
+  body.replaceChildren();
+  if(!rows.length)body.innerHTML='<tr><td colspan="3">No Save Page Now submissions yet. Run the Linkdb 1-minute test workflow.</td></tr>';
+  for(const item of rows){const tr=document.createElement('tr'),u=document.createElement('td'),st=document.createElement('td'),ar=document.createElement('td'),a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener';a.textContent=item.url;u.append(a);st.textContent=item.status||'unknown';st.className='pill';const link=document.createElement('a');link.href=item.archive_url||item.wayback_url||('https://web.archive.org/web/*/'+item.url);link.target='_blank';link.rel='noopener';link.textContent=item.archive_url?'Open captured snapshot':'Open Wayback history';ar.append(link);tr.append(u,st,ar);body.append(tr)}
+  $('ia-status').textContent=rows.length+' Save Page Now record(s) · '+rows.filter(x=>x.status==='archived').length+' confirmed archived';
+ }catch(e){body.innerHTML='<tr><td colspan="3">Save Page Now results are not published yet. '+String(e.message||e)+'</td></tr>';$('ia-status').textContent='No result file yet.'}
+}
+$('reload-archive').onclick=loadInternetArchive;
+function renderDomainMap(){
+ const counts=new Map();for(const row of allRows){const d=row.domain||domainOf(row.url);if(d)counts.set(d,(counts.get(d)||0)+1)}
+ const top=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,20),root=$('domain-map');root.replaceChildren();
+ if(!top.length){root.textContent='No domain data available.';return}
+ for(const [domain,count] of top){const wrap=document.createElement('div');wrap.style.cssText='display:grid;grid-template-columns:minmax(120px,240px) 1fr 70px;gap:10px;align-items:center;margin:7px 0';const name=document.createElement('span');name.textContent=domain;name.style.overflowWrap='anywhere';const track=document.createElement('div');track.style.cssText='height:10px;background:#e5ebf2;border-radius:8px;overflow:hidden';const bar=document.createElement('div');bar.style.cssText='height:100%;background:#376b9c;width:'+Math.max(2,count/top[0][1]*100)+'%';track.append(bar);const value=document.createElement('b');value.textContent=count.toLocaleString();wrap.append(name,track,value);root.append(wrap)}
+}
+function updateAIKeyStatus(){const key=localStorage.getItem('spidernet_byok_key')||'';$('ai-key-status').textContent=key?'API key saved in this browser.':'No key saved.';if(!$('ai-key').value)$('ai-key').value=key}
+$('ai-save').onclick=()=>{const key=$('ai-key').value.trim();if(!key){$('ai-key-status').textContent='Paste a key first.';return}localStorage.setItem('spidernet_byok_key',key);localStorage.setItem('spidernet_byok_endpoint',$('ai-endpoint').value.trim());localStorage.setItem('spidernet_byok_model',$('ai-model').value.trim());$('ai-key-status').textContent='Key saved locally in this browser.'};
+$('ai-clear').onclick=()=>{localStorage.removeItem('spidernet_byok_key');$('ai-key').value='';$('ai-key-status').textContent='Local API key cleared.'};
+$('ai-ask').onclick=async()=>{
+ const key=localStorage.getItem('spidernet_byok_key')||$('ai-key').value.trim(),endpoint=$('ai-endpoint').value.trim(),model=$('ai-model').value.trim(),question=$('ai-question').value.trim();
+ if(!key||!endpoint||!model||!question){$('ai-state').textContent='Enter endpoint, model, API key and a question.';return}
+ const terms=question.toLowerCase().split(/\s+/).filter(x=>x.length>2),matches=allRows.filter(x=>terms.some(t=>((x.url||'')+' '+(x.title||'')+' '+(x.description||'')+' '+(x.domain||'')).toLowerCase().includes(t))).slice(0,25);
+ const context=matches.map(x=>({url:x.url,title:x.title||'',description:x.description||'',domain:x.domain||domainOf(x.url)}));
+ $('ai-ask').disabled=true;$('ai-state').textContent='Sending a limited index context directly to your AI provider…';$('ai-answer').textContent='Thinking…';
+ try{const response=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+key},body:JSON.stringify({model,temperature:0.2,messages:[{role:'system',content:'You are SpiderNet AI. Answer using the supplied SpiderNet public web-index context. Clearly distinguish indexed metadata from facts not present in the index. Cite source URLs inline. Do not claim to have read page bodies when only titles and descriptions are supplied.\nINDEX CONTEXT:\n'+JSON.stringify(context)},{role:'user',content:question}]})});const data=await response.json();if(!response.ok)throw Error(data.error?.message||('HTTP '+response.status));$('ai-answer').textContent=data.choices?.[0]?.message?.content||JSON.stringify(data);$('ai-state').textContent='Answer received from '+model+'. Context pages: '+context.length+'.'}catch(e){$('ai-state').textContent='Provider request failed: '+e.message;$('ai-answer').textContent='Check the endpoint, model, API key and provider CORS support.'}finally{$('ai-ask').disabled=false}
+};
+$('ai-endpoint').value=localStorage.getItem('spidernet_byok_endpoint')||$('ai-endpoint').value;
+$('ai-model').value=localStorage.getItem('spidernet_byok_model')||$('ai-model').value;
+updateAIKeyStatus();
 async function load(){try{await loadArchive();}catch(e){$('status').textContent='Could not load the chunked SpiderNet index: '+e.message;$('rows').innerHTML='<tr><td colspan="3">Index temporarily unavailable.</td></tr>'}}
-load();setInterval(load,60000);
+load();loadInternetArchive();setInterval(load,60000);setInterval(loadInternetArchive,60000);
 </script>
 </body></html>
